@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Daftar Pesakit &amp; Temujanji — Pemulihan Carakerja</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar no-print">
+      <div class="topbar-brand">
+        <div class="brand-badge" aria-hidden="true">OT</div>
+        <div>
+          <h1>Sistem Daftar Pesakit &amp; Temujanji</h1>
+          <p class="brand-sub">Unit Pemulihan Carakerja &bull; Pengesanan IC Automatik &amp; Jadual Harian</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="year-pill" title="Tetapan Tahun Semasa (Kolum L: Setiap Tahun Tukar Dekat Sini)">
+          <span>Tahun Aktif:</span>
+          <strong id="activeGlobalYearBadge">2026</strong>
+          <button type="button" class="link-btn" id="quickChangeYearBtn">Tukar</button>
+        </div>
+        <button type="button" class="btn btn-outline" id="exportCsvBtn" title="Muat turun semua rekod ke fail CSV (Excel)">
+          &#8681; Eksport CSV
+        </button>
+        <button type="button" class="btn btn-primary" id="quickNewApptBtn">
+          + Temujanji Baru
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs no-print" aria-label="Menu Utama Sistem">
+      <button type="button" class="nav-tab active" data-tab="temujanji">
+        <span class="tab-icon">&#128197;</span>
+        <span>Temujanji Harian</span>
+        <span class="tab-badge" id="todayApptCountBadge">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="daftar">
+        <span class="tab-icon">&#128221;</span>
+        <span>Daftar Pesakit / Rekod</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="jadual">
+        <span class="tab-icon">&#128202;</span>
+        <span>Jadual Rekod (Hamparan)</span>
+        <span class="tab-badge tab-badge--muted" id="totalRecordsBadge">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="pesakit">
+        <span class="tab-icon">&#128101;</span>
+        <span>Pangkalan Data IC &amp; Tetapan</span>
+        <span class="tab-badge tab-badge--muted" id="totalPatientsBadge">0</span>
+      </button>
+    </nav>
+
+    <!-- Sample Data Banner (can be dismissed or cleared) -->
+    <div class="sample-banner no-print" id="sampleBanner" hidden>
+      <div class="sample-banner-text">
+        <strong>Mod Data Contoh Aktif:</strong> Sistem dimuatkan dengan beberapa rekod contoh untuk ujian kesan IC (cth: <code>880514-10-5234</code>, <code>951102-01-6120</code>, <code>620319-08-5112</code>).
+      </div>
+      <div class="sample-banner-actions">
+        <button type="button" class="btn btn-sm btn-danger-outline" id="clearSampleDataBtn">Kosongkan Data Contoh</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="dismissBannerBtn">Sembunyikan</button>
+      </div>
+    </div>
+
+    <main class="main-content">
+      <!-- =========================================================
+           TAB 1: TEMUJANJI HARIAN (Daily Appointments & Names List)
+           ========================================================= -->
+      <section class="tab-panel active" id="tab-temujanji">
+        <!-- KPI Summary Cards for Selected Day -->
+        <div class="stats-grid no-print">
+          <div class="stat-card stat-card--orange">
+            <div class="stat-label">Temujanji Tarikh Dipilih</div>
+            <div class="stat-value" id="statDayTotal">0</div>
+            <div class="stat-sub" id="statDayDateLabel">Hari Ini</div>
+          </div>
+          <div class="stat-card stat-card--green">
+            <div class="stat-label">Hadir / Selesai</div>
+            <div class="stat-value" id="statDayDone">0</div>
+            <div class="stat-sub">Pesakit telah datang</div>
+          </div>
+          <div class="stat-card stat-card--blue">
+            <div class="stat-label">Menunggu / Belum Tiba</div>
+            <div class="stat-value" id="statDayWaiting">0</div>
+            <div class="stat-sub">Dalam senarai harian</div>
+          </div>
+          <div class="stat-card stat-card--red">
+            <div class="stat-label">Tidak Hadir (DNA) / Tangguh</div>
+            <div class="stat-value" id="statDayDna">0</div>
+            <div class="stat-sub">Perlu susulan semula</div>
+          </div>
+        </div>
+
+        <div class="daily-layout">
+          <!-- Left: Calendar + Quick Add Appointment -->
+          <aside class="daily-sidebar no-print">
+            <div class="card">
+              <div class="card-header">
+                <h2>Kalendar Temujanji</h2>
+                <button type="button" class="btn btn-sm btn-outline" id="jumpTodayBtn">Hari Ini</button>
+              </div>
+              <div class="calendar-nav">
+                <button type="button" class="icon-btn" id="calPrevMonth" aria-label="Bulan Sebelum">&lsaquo;</button>
+                <strong id="calMonthLabel">Disember 2026</strong>
+                <button type="button" class="icon-btn" id="calNextMonth" aria-label="Bulan Seterusnya">&rsaquo;</button>
+              </div>
+              <div class="calendar-weekdays">
+                <span>Isn</span><span>Sel</span><span>Rab</span><span>Kha</span><span>Jum</span><span>Sab</span><span>Aha</span>
+              </div>
+              <div class="calendar-grid" id="calendarGrid"></div>
+              <div class="calendar-legend">
+                <span class="legend-item"><i class="dot dot--today"></i> Hari Ini</span>
+                <span class="legend-item"><i class="dot dot--selected"></i> Dipilih</span>
+                <span class="legend-item"><i class="dot dot--has"></i> Ada Temujanji</span>
+              </div>
+            </div>
+
+            <!-- Quick IC Lookup & Add Appointment Widget -->
+            <div class="card">
+              <div class="card-header">
+                <h2>Tambah Temujanji Pantas</h2>
+              </div>
+              <form id="quickApptForm" class="stack-form">
+                <div class="form-group">
+                  <label for="qaIc">No. Kad Pengenalan (Auto-Kesan Nama)</label>
+                  <div class="ic-input-wrap">
+                    <input type="text" id="qaIc" placeholder="Contoh: 880514-10-5234" autocomplete="off" required />
+                    <button type="button" class="btn btn-sm btn-ghost" id="qaSearchBtn">Cari</button>
+                  </div>
+                  <div class="ic-status" id="qaIcStatus"></div>
+                  <div class="ic-suggestions" id="qaIcSuggestions" hidden></div>
+                </div>
+
+                <div class="form-group">
+                  <label for="qaNama">Nama Pesakit</label>
+                  <input type="text" id="qaNama" placeholder="Nama penuh pesakit" required />
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="qaTel">No. Telefon</label>
+                    <input type="text" id="qaTel" placeholder="01X-XXXXXXX" />
+                  </div>
+                  <div class="form-group">
+                    <label for="qaUmur">Umur</label>
+                    <input type="number" id="qaUmur" placeholder="Auto" min="0" max="120" />
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="qaDate">Tarikh Temujanji</label>
+                    <input type="date" id="qaDate" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="qaTime">Masa (Pilihan)</label>
+                    <input type="time" id="qaTime" value="09:00" />
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="qaTerapis">Terapis</label>
+                    <select id="qaTerapis"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="qaDivision">Division</label>
+                    <select id="qaDivision"></select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="qaDiagnosis">Diagnosis / Tujuan</label>
+                  <input type="text" id="qaDiagnosis" placeholder="cth: Stroke / Hand Injury" list="diagnosisSuggestions" />
+                </div>
+
+                <div class="form-group">
+                  <label for="qaCatatan">Catatan</label>
+                  <input type="text" id="qaCatatan" placeholder="Catatan tambahan (pilihan)" />
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Simpan Temujanji</button>
+              </form>
+            </div>
+          </aside>
+
+          <!-- Right: Daily Patient Names List -->
+          <div class="daily-main">
+            <div class="card">
+              <div class="daily-toolbar no-print">
+                <div class="date-switcher">
+                  <button type="button" class="icon-btn" id="prevDayBtn" title="Hari Sebelumnya">&lsaquo;</button>
+                  <input type="date" id="selectedDateInput" class="date-input-lg" />
+                  <button type="button" class="icon-btn" id="nextDayBtn" title="Hari Seterusnya">&rsaquo;</button>
+                  <span class="day-badge" id="selectedDayText">Khamis</span>
+                </div>
+
+                <div class="daily-filters">
+                  <input type="search" id="dailySearchInput" placeholder="Cari nama / IC..." />
+                  <select id="dailyTerapisFilter">
+                    <option value="">Semua Terapis</option>
+                  </select>
+                  <select id="dailyStatusFilter">
+                    <option value="">Semua Status</option>
+                    <option value="Menunggu">Menunggu</option>
+                    <option value="Hadir">Hadir</option>
+                    <option value="Sedang Dirawat">Sedang Dirawat</option>
+                    <option value="Selesai">Selesai</option>
+                    <option value="DNA">Tidak Hadir (DNA)</option>
+                    <option value="Tangguh">Tangguh / Tukar Tarikh</option>
+                  </select>
+                  <button type="button" class="btn btn-outline" id="printDailyBtn" title="Cetak Senarai Nama Temujanji Hari Ini">
+                    &#128424; Cetak Senarai
+                  </button>
+                </div>
+              </div>
+
+              <!-- Print Header (only visible when printing) -->
+              <div class="print-only-header">
+                <h2>SENARAI NAMA TEMUJANJI HARIAN — UNIT PEMULIHAN CARAKERJA</h2>
+                <p id="printDateSubtitle"></p>
+              </div>
+
+              <!-- Quick Name Strip Summary ("Paparkan nama utk temujanji setiap hari") -->
+              <div class="daily-names-strip" id="dailyNamesStrip">
+                <div class="strip-title">Senarai Nama Pesakit Dijadualkan:</div>
+                <div class="name-pills" id="dailyNamePills"></div>
+              </div>
+
+              <!-- Detailed Daily Cards / Table -->
+              <div class="daily-list" id="dailyAppointmentList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 2: DAFTAR PESAKIT / REKOD BARU (Spreadsheet Form + IC Detect)
+           ========================================================= -->
+      <section class="tab-panel" id="tab-daftar">
+        <div class="form-page-layout">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 id="regFormTitle">Borang Daftar Pesakit &amp; Rekod Cara Kerja</h2>
+                <p class="card-subtitle">Masukkan No. Kad Pengenalan untuk mengesan maklumat pesakit sedia ada secara automatik.</p>
+              </div>
+              <button type="button" class="btn btn-ghost" id="resetRegFormBtn">Reset Borang</button>
+            </div>
+
+            <form id="registrationForm">
+              <input type="hidden" id="regEditId" value="" />
+
+              <!-- Step 1: IC Auto-Detection Box -->
+              <div class="ic-hero-box">
+                <div class="ic-hero-main">
+                  <div class="form-group">
+                    <label for="regIc">NO. KAD PENGENALAN (IC) <span class="req">*</span></label>
+                    <div class="ic-input-wrap ic-input-wrap--lg">
+                      <input type="text" id="regIc" placeholder="Taip No. IC (cth: 880514-10-5234) atau cari nama..." autocomplete="off" required />
+                      <button type="button" class="btn btn-primary" id="regCheckIcBtn">Semak IC</button>
+                    </div>
+                    <div class="ic-suggestions" id="regIcSuggestions" hidden></div>
+                  </div>
+                </div>
+
+                <div class="ic-detect-panel" id="regIcDetectPanel">
+                  <div class="detect-placeholder">
+                    <strong>Pengesan IC Pintar</strong>
+                    <span>Taip 12 digit No. IC. Sistem akan mengesan nama, umur, alamat, no. telefon, diagnosis &amp; sejarah lawatan terdahulu secara automatik.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section A: Maklumat Pesakit (Cols J - P) -->
+              <fieldset class="form-section">
+                <legend>1. Maklumat Pesakit</legend>
+                <div class="form-grid-3">
+                  <div class="form-group span-2">
+                    <label for="regNama">NAMA PENUH PESAKIT <span class="req">*</span></label>
+                    <input type="text" id="regNama" placeholder="Nama seperti dalam Kad Pengenalan" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="regUmur">UMUR</label>
+                    <input type="number" id="regUmur" placeholder="Auto dari IC" min="0" max="130" />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="regTel">NO. TEL</label>
+                    <input type="text" id="regTel" placeholder="cth: 012-3456789" />
+                  </div>
+                  <div class="form-group span-2">
+                    <label for="regDiagnosis">DIAGNOSIS</label>
+                    <input type="text" id="regDiagnosis" placeholder="cth: Left CVA / Stroke, Tendon Injury" list="diagnosisSuggestions" />
+                  </div>
+
+                  <div class="form-group span-2">
+                    <label for="regAlamat">ALAMAT</label>
+                    <input type="text" id="regAlamat" placeholder="Alamat tempat tinggal pesakit" />
+                  </div>
+                  <div class="form-group">
+                    <label for="regYearRef">TAHUN RUJUKAN (Kolum L)</label>
+                    <input type="text" id="regYearRef" placeholder="2026" />
+                  </div>
+                </div>
+              </fieldset>
+
+              <!-- Section B: Maklumat Rujukan, KPI & Resit (Cols A - I) -->
+              <fieldset class="form-section">
+                <legend>2. Maklumat Rujukan, KPI &amp; Resit</legend>
+                <div class="form-grid-4">
+                  <div class="form-group">
+                    <label for="regTarikhTerima">TARIKH TERIMA RUJUKAN</label>
+                    <input type="date" id="regTarikhTerima" />
+                  </div>
+                  <div class="form-group">
+                    <label for="regTarikhTemujanji">TARIKH TEMUJANJI</label>
+                    <input type="date" id="regTarikhTemujanji" />
+                  </div>
+                  <div class="form-group">
+                    <label for="regMasaTemujanji">MASA TEMUJANJI</label>
+                    <input type="time" id="regMasaTemujanji" value="09:00" />
+                  </div>
+                  <div class="form-group">
+                    <label for="regKpi">KPI</label>
+                    <select id="regKpi"></select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="regStatusKpi1">STATUS KPI (Keputusan)</label>
+                    <select id="regStatusKpi1"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="regStatusKpi2">STATUS KPI (Justifikasi)</label>
+                    <select id="regStatusKpi2"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="regTemujanjiOleh">TEMUJANJI DIBERIKAN OLEH</label>
+                    <select id="regTemujanjiOleh"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="regNoResit">NO RESIT</label>
+                    <input type="text" id="regNoResit" placeholder="cth: R2026-0142" />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="regTarikh">TARIKH (Daftar / Resit)</label>
+                    <input type="date" id="regTarikh" />
+                  </div>
+                  <div class="form-group">
+                    <label for="regNoDaftar">NO. PENDAFTARAN / RUJUKAN</label>
+                    <input type="text" id="regNoDaftar" placeholder="cth: OT/2026/001" />
+                  </div>
+                </div>
+              </fieldset>
+
+              <!-- Section C: Klasifikasi, Terapis & TCA Baru (Cols Q - X) -->
+              <fieldset class="form-section">
+                <legend>3. Rawatan, Terapis &amp; TCA Baru</legend>
+                <div class="form-grid-4">
+                  <div class="form-group">
+                    <label for="regDivision">DIVISION</label>
+                    <select id="regDivision"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="regStatus">STATUS</label>
+                    <select id="regStatus"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="regKategori">KATEGORI PESAKIT</label>
+                    <select id="regKategori"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="regTerapis">TERAPIS</label>
+                    <select id="regTerapis"></select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="regTcaBaru">TCA BARU (Temujanji Seterusnya)</label>
+                    <input type="date" id="regTcaBaru" />
+                  </div>
+                  <div class="form-group">
+                    <label for="regTcaMasa">MASA TCA BARU</label>
+                    <input type="time" id="regTcaMasa" value="09:00" />
+                  </div>
+                  <div class="form-group">
+                    <label for="regBulan">BULAN</label>
+                    <select id="regBulan"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="regTahun">TAHUN</label>
+                    <select id="regTahun"></select>
+                  </div>
+
+                  <div class="form-group span-4">
+                    <label for="regCatatan">CATATAN</label>
+                    <textarea id="regCatatan" rows="2" placeholder="Catatan klinikal, keperluan khas atau nota susulan..."></textarea>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="form-actions">
+                <div class="form-hint">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" id="regAutoSyncAppt" checked />
+                    <span>Auto-papar Tarikh Temujanji &amp; TCA Baru dalam Senarai Temujanji Harian</span>
+                  </label>
+                </div>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-outline" id="cancelEditBtn" hidden>Batal Kemaskini</button>
+                  <button type="submit" class="btn btn-primary btn-lg" id="submitRegBtn">Simpan Rekod Pesakit</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Right Sidebar: Patient History when IC is detected -->
+          <aside class="history-sidebar">
+            <div class="card">
+              <div class="card-header">
+                <h2>Sejarah Rekod Pesakit</h2>
+              </div>
+              <div id="regPatientHistory">
+                <p class="empty-muted">Masukkan No. IC di borang sebelah kiri untuk melihat sejarah lawatan dan temujanji terdahulu pesakit.</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 3: JADUAL REKOD (Spreadsheet View A-X)
+           ========================================================= -->
+      <section class="tab-panel" id="tab-jadual">
+        <div class="card">
+          <div class="sheet-toolbar no-print">
+            <div class="sheet-filters">
+              <input type="search" id="sheetSearchInput" placeholder="Cari Nama, No. IC, Diagnosis, Resit..." />
+              <select id="sheetBulanFilter"><option value="">Semua Bulan</option></select>
+              <select id="sheetTahunFilter"><option value="">Semua Tahun</option></select>
+              <select id="sheetTerapisFilter"><option value="">Semua Terapis</option></select>
+              <select id="sheetDivisionFilter"><option value="">Semua Division</option></select>
+              <select id="sheetStatusFilter"><option value="">Semua Status</option></select>
+            </div>
+            <div class="sheet-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="sheetResetFilterBtn">Reset Tapisan</button>
+              <button type="button" class="btn btn-primary btn-sm" id="sheetAddRowBtn">+ Daftar Baru</button>
+            </div>
+          </div>
+
+          <div class="sheet-meta">
+            <span>Menunjukkan <strong id="sheetVisibleCount">0</strong> daripada <strong id="sheetTotalCount">0</strong> rekod</span>
+            <span class="sheet-tip">Tip: Klik butang <strong>Ubah</strong> atau <strong>Lawatan Ulangan</strong> untuk isi borang dengan maklumat pesakit yang sama.</span>
+          </div>
+
+          <div class="spreadsheet-wrap">
+            <table class="spreadsheet-table" id="spreadsheetTable">
+              <thead>
+                <tr>
+                  <th class="col-sticky-action">TINDAKAN</th>
+                  <th>BIL</th>
+                  <th>TARIKH TERIMA RUJUKAN</th>
+                  <th>TARIKH TEMUJANJI</th>
+                  <th>KPI</th>
+                  <th colspan="2">STATUS KPI</th>
+                  <th>TEMUJANJI DIBERIKAN OLEH</th>
+                  <th>NO RESIT</th>
+                  <th>TARIKH</th>
+                  <th>NO. DAFTAR</th>
+                  <th>NO KAD PENGENALAN</th>
+                  <th>UMUR</th>
+                  <th>TAHUN (KOLUM L)</th>
+                  <th>NAMA</th>
+                  <th>DIAGNOSIS</th>
+                  <th>ALAMAT</th>
+                  <th>NO. TEL</th>
+                  <th>DIVISION</th>
+                  <th>STATUS</th>
+                  <th>KATEGORI</th>
+                  <th>TERAPIS</th>
+                  <th>TCA BARU</th>
+                  <th>CATATAN</th>
+                  <th>BULAN</th>
+                  <th>TAHUN</th>
+                </tr>
+              </thead>
+              <tbody id="spreadsheetBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 4: PANGKALAN DATA PESAKIT (IC DIRECTORY) & TETAPAN
+           ========================================================= -->
+      <section class="tab-panel" id="tab-pesakit">
+        <div class="settings-grid">
+          <!-- Patient Master Directory -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Direktori Induk Pesakit (Pangkalan IC)</h2>
+                <p class="card-subtitle">Setiap No. IC disimpan di sini supaya nama &amp; maklumat boleh dikesan secara automatik.</p>
+              </div>
+              <input type="search" id="patientDirSearch" placeholder="Cari Nama / No. IC..." />
+            </div>
+            <div class="patient-dir-wrap">
+              <table class="simple-table">
+                <thead>
+                  <tr>
+                    <th>No. Kad Pengenalan</th>
+                    <th>Nama Pesakit</th>
+                    <th>Umur</th>
+                    <th>No. Tel</th>
+                    <th>Diagnosis Terakhir</th>
+                    <th>Bil. Lawatan</th>
+                    <th>Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody id="patientDirBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Dropdown Settings & Backup -->
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-header">
+                <h2>Tetapan Tahun &amp; Senarai Pilihan (Dropdown)</h2>
+              </div>
+              <form id="settingsForm" class="stack-form">
+                <div class="form-group">
+                  <label for="setGlobalYear">Tahun Semasa (Kolum L: Setiap Tahun Tukar Dekat Sini)</label>
+                  <input type="text" id="setGlobalYear" placeholder="2026" />
+                </div>
+                <div class="form-group">
+                  <label for="setTerapis">Senarai Terapis (satu nama setiap baris)</label>
+                  <textarea id="setTerapis" rows="4"></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="setDivision">Senarai Division (satu setiap baris)</label>
+                  <textarea id="setDivision" rows="4"></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="setTemujanjiOleh">Temujanji Diberikan Oleh (satu setiap baris)</label>
+                  <textarea id="setTemujanjiOleh" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="setKpi">Pilihan KPI (satu setiap baris)</label>
+                  <textarea id="setKpi" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan Tetapan Pilihan</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Sandaran &amp; Import Data (Backup / Excel CSV)</h2>
+              </div>
+              <div class="backup-actions">
+                <button type="button" class="btn btn-outline btn-block" id="backupJsonBtn">Muat Turun Sandaran Penuh (.JSON)</button>
+                <label class="btn btn-outline btn-block file-btn">
+                  Pulihkan Sandaran (.JSON)
+                  <input type="file" id="restoreJsonInput" accept=".json" hidden />
+                </label>
+                <label class="btn btn-outline btn-block file-btn">
+                  Import Fail CSV (Daripada Excel/Sheets)
+                  <input type="file" id="importCsvInput" accept=".csv" hidden />
+                </label>
+                <button type="button" class="btn btn-danger-outline btn-block" id="resetAllDataBtn">Padam Semua Data &amp; Mula Semula</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Set TCA / Next Appointment -->
+  <div class="modal-backdrop" id="tcaModal" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Tetapkan Temujanji Baru / TCA</h3>
+        <button type="button" class="icon-btn" id="closeTcaModal">&times;</button>
+      </div>
+      <form id="tcaModalForm" class="stack-form">
+        <input type="hidden" id="tcaSourceApptId" />
+        <div class="modal-patient-info" id="tcaPatientBanner"></div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="tcaModalDate">Tarikh Temujanji Baru</label>
+            <input type="date" id="tcaModalDate" required />
+          </div>
+          <div class="form-group">
+            <label for="tcaModalTime">Masa</label>
+            <input type="time" id="tcaModalTime" value="09:00" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="tcaModalTerapis">Terapis</label>
+          <select id="tcaModalTerapis"></select>
+        </div>
+        <div class="form-group">
+          <label for="tcaModalCatatan">Catatan Temujanji</label>
+          <input type="text" id="tcaModalCatatan" placeholder="cth: Latihan ADL / Splint review" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancelTcaModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Temujanji</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Common OT Diagnosis Datalist -->
+  <datalist id="diagnosisSuggestions">
+    <option value="Cerebrovascular Accident (CVA / Stroke)"></option>
+    <option value="Hand Injury / Tendon Repair"></option>
+    <option value="Fracture Radius / Ulna"></option>
+    <option value="Autism Spectrum Disorder (ASD)"></option>
+    <option value="Cerebral Palsy (CP)"></option>
+    <option value="Global Developmental Delay (GDD)"></option>
+    <option value="Carpal Tunnel Syndrome (CTS)"></option>
+    <option value="Trigger Finger"></option>
+    <option value="Traumatic Brain Injury (TBI)"></option>
+    <option value="Spinal Cord Injury (SCI)"></option>
+    <option value="Rheumatoid Arthritis"></option>
+    <option value="Low Back Pain / Slip Disc"></option>
+    <option value="Burn Injury"></option>
+    <option value="Dementia / Geriatric Rehab"></option>
+  </datalist>
+
+  <script src="app.js"></script>
+</body>
+</html>
