@@ -7,7 +7,67 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <!-- =========================================================
+       AUTHENTICATION GATE (Protects Sensitive Patient Data)
+       ========================================================= -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="brand-badge" aria-hidden="true">OT</div>
+        <div>
+          <h1>Sistem Daftar Pesakit &amp; Temujanji</h1>
+          <p class="brand-sub">Perlindungan Data Sensitif (PDPA) &bull; Kawalan Akses Peranan</p>
+        </div>
+      </div>
+
+      <div class="auth-mode-tabs" id="authModeTabs" hidden>
+        <button type="button" class="auth-tab active" data-auth-mode="login">Log Masuk</button>
+        <button type="button" class="auth-tab" data-auth-mode="register">Daftar Akaun Staf</button>
+      </div>
+
+      <div class="auth-notice" id="authNotice"></div>
+
+      <!-- Login Form -->
+      <form id="authLoginForm" class="stack-form" hidden>
+        <div class="form-group">
+          <label for="loginUsername">ID Pengguna</label>
+          <input type="text" id="loginUsername" placeholder="cth: admin atau nama.staf" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Kata Laluan / PIN</label>
+          <input type="password" id="loginPassword" placeholder="Masukkan kata laluan" autocomplete="current-password" required />
+        </div>
+        <div class="auth-error" id="authLoginError" hidden></div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Log Masuk ke Sistem</button>
+      </form>
+
+      <!-- First-time Super Admin Setup OR Staff Registration Form -->
+      <form id="authRegisterForm" class="stack-form" hidden>
+        <div class="form-group">
+          <label for="regUserFullName">Nama Penuh Pengguna</label>
+          <input type="text" id="regUserFullName" placeholder="cth: Pn. Ismaliana" required />
+        </div>
+        <div class="form-group">
+          <label for="regUserUsername">ID Pengguna (Untuk Log Masuk)</label>
+          <input type="text" id="regUserUsername" placeholder="cth: superadmin atau ismaliana" autocomplete="username" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="regUserPassword">Kata Laluan (min 4 aksara)</label>
+            <input type="password" id="regUserPassword" minlength="4" autocomplete="new-password" required />
+          </div>
+          <div class="form-group">
+            <label for="regUserPassword2">Sahkan Kata Laluan</label>
+            <input type="password" id="regUserPassword2" minlength="4" autocomplete="new-password" required />
+          </div>
+        </div>
+        <div class="auth-error" id="authRegisterError" hidden></div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="authRegisterSubmitBtn">Daftar Akaun</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell" hidden>
     <!-- Top Header -->
     <header class="topbar no-print">
       <div class="topbar-brand">
@@ -19,6 +79,19 @@
       </div>
 
       <div class="topbar-actions">
+        <div class="role-pill" id="roleStatusPill">
+          <span class="role-badge" id="roleBadgeText">AKSES</span>
+          <span id="activeUserLabel">-</span>
+          <button type="button" class="link-btn" id="toggleMaskPreviewBtn" hidden title="Pratonton paparan bertopeng untuk bukan Super Admin">Uji Masking</button>
+          <button type="button" class="link-btn link-btn--danger" id="logoutBtn">Log Keluar</button>
+        </div>
+        <div class="gsheet-pill" id="gsheetStatusPill" title="Status sambungan langsung ke Google Sheet">
+          <span class="gsheet-dot" id="gsheetStatusDot"></span>
+          <span id="gsheetStatusText">Google Sheet: Sedia</span>
+        </div>
+        <button type="button" class="btn btn-outline" id="syncGsheetBtn" title="Tarik data terkini secara langsung dari Google Sheet">
+          &#8635; Segerak Sheet
+        </button>
         <div class="year-pill" title="Tetapan Tahun Semasa (Kolum L: Setiap Tahun Tukar Dekat Sini)">
           <span>Tahun Aktif:</span>
           <strong id="activeGlobalYearBadge">2026</strong>
@@ -56,15 +129,13 @@
       </button>
     </nav>
 
-    <!-- Sample Data Banner (can be dismissed or cleared) -->
-    <div class="sample-banner no-print" id="sampleBanner" hidden>
-      <div class="sample-banner-text">
-        <strong>Mod Data Contoh Aktif:</strong> Sistem dimuatkan dengan beberapa rekod contoh untuk ujian kesan IC (cth: <code>880514-10-5234</code>, <code>951102-01-6120</code>, <code>620319-08-5112</code>).
+    <!-- Privacy Masking Banner for Non-Super Admin Accounts -->
+    <div class="masking-banner no-print" id="maskingBanner" hidden>
+      <div>
+        <strong>&#128274; Mod Perlindungan Data Sensitif Aktif:</strong>
+        Anda log masuk sebagai <strong id="maskingRoleName">Akaun Terhad</strong>. Maklumat peribadi pesakit (No. IC, Nama Penuh, No. Tel, Alamat, Diagnosis &amp; Catatan) ditopengkan (<em>masked</em>). Hanya <strong>Super Admin</strong> mempunyai akses penuh tanpa masking.
       </div>
-      <div class="sample-banner-actions">
-        <button type="button" class="btn btn-sm btn-danger-outline" id="clearSampleDataBtn">Kosongkan Data Contoh</button>
-        <button type="button" class="btn btn-sm btn-ghost" id="dismissBannerBtn">Sembunyikan</button>
-      </div>
+      <button type="button" class="btn btn-sm btn-outline" id="exitMaskPreviewBtn" hidden>Kembali ke Paparan Penuh</button>
     </div>
 
     <main class="main-content">
@@ -226,6 +297,16 @@
                 <p id="printDateSubtitle"></p>
               </div>
 
+              <!-- Therapist Color Legend -->
+              <div class="terapis-legend">
+                <strong>Kod Warna Terapis:</strong>
+                <span class="terapis-badge terapis--hijau"><i class="terapis-dot"></i>ISMALIANA</span>
+                <span class="terapis-badge terapis--biru"><i class="terapis-dot"></i>HAFIDZOH</span>
+                <span class="terapis-badge terapis--kuning"><i class="terapis-dot"></i>SABARINA</span>
+                <span class="terapis-badge terapis--purple"><i class="terapis-dot"></i>AMIRAH</span>
+                <span class="terapis-badge terapis--merah"><i class="terapis-dot"></i>HIDAYAH</span>
+              </div>
+
               <!-- Quick Name Strip Summary ("Paparkan nama utk temujanji setiap hari") -->
               <div class="daily-names-strip" id="dailyNamesStrip">
                 <div class="strip-title">Senarai Nama Pesakit Dijadualkan:</div>
@@ -340,7 +421,7 @@
                     <select id="regStatusKpi2"></select>
                   </div>
                   <div class="form-group">
-                    <label for="regTemujanjiOleh">TEMUJANJI DIBERIKAN OLEH</label>
+                    <label for="regTemujanjiOleh">TEMUJANJI DIBERIKAN OLEH / DIRUJUK OLEH</label>
                     <select id="regTemujanjiOleh"></select>
                   </div>
                   <div class="form-group">
@@ -455,7 +536,14 @@
 
           <div class="sheet-meta">
             <span>Menunjukkan <strong id="sheetVisibleCount">0</strong> daripada <strong id="sheetTotalCount">0</strong> rekod</span>
-            <span class="sheet-tip">Tip: Klik butang <strong>Ubah</strong> atau <strong>Lawatan Ulangan</strong> untuk isi borang dengan maklumat pesakit yang sama.</span>
+            <div class="terapis-legend" style="margin-bottom:0;">
+              <strong>Kod Terapis:</strong>
+              <span class="terapis-badge terapis--hijau"><i class="terapis-dot"></i>ISMALIANA</span>
+              <span class="terapis-badge terapis--biru"><i class="terapis-dot"></i>HAFIDZOH</span>
+              <span class="terapis-badge terapis--kuning"><i class="terapis-dot"></i>SABARINA</span>
+              <span class="terapis-badge terapis--purple"><i class="terapis-dot"></i>AMIRAH</span>
+              <span class="terapis-badge terapis--merah"><i class="terapis-dot"></i>HIDAYAH</span>
+            </div>
           </div>
 
           <div class="spreadsheet-wrap">
@@ -492,6 +580,7 @@
               <tbody id="spreadsheetBody"></tbody>
             </table>
           </div>
+          <div class="pagination-bar" id="sheetPagination"></div>
         </div>
       </section>
 
@@ -525,10 +614,87 @@
                 <tbody id="patientDirBody"></tbody>
               </table>
             </div>
+            <div class="pagination-bar" id="patientDirPagination"></div>
           </div>
 
-          <!-- Dropdown Settings & Backup -->
-          <div class="stack-col">
+          <!-- Dropdown Settings, User Management, Google Sheet Link & Backup -->
+          <div class="stack-col" id="adminOnlySettingsCol">
+            <div class="card" id="userMgmtCard">
+              <div class="card-header">
+                <div>
+                  <h2>Pengurusan Akaun &amp; Peranan (Super Admin)</h2>
+                  <p class="card-subtitle">Hanya Super Admin melihat data penuh. Akaun lain melihat data pesakit secara bertopeng (<em>masked</em>).</p>
+                </div>
+              </div>
+              <form id="createUserForm" class="stack-form">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="newAccName">Nama Staf / Pengguna</label>
+                    <input type="text" id="newAccName" placeholder="cth: Pn. Hafidzoh" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="newAccUsername">ID Pengguna</label>
+                    <input type="text" id="newAccUsername" placeholder="cth: hafidzoh" required />
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="newAccPassword">Kata Laluan</label>
+                    <input type="password" id="newAccPassword" minlength="4" placeholder="Min 4 aksara" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="newAccRole">Tahap Akses</label>
+                    <select id="newAccRole">
+                      <option value="staff">Akaun Staf / Terapis (Data Bertopeng)</option>
+                      <option value="superadmin">Super Admin (Data Penuh)</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">+ Tambah Akaun Pengguna</button>
+              </form>
+              <div class="user-list" id="userAccountsList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Pautan Langsung Google Sheet</h2>
+                  <p class="card-subtitle">Baca data terus daripada Google Sheet &amp; hantar pendaftaran baru automatik.</p>
+                </div>
+              </div>
+              <form id="gsheetLinkForm" class="stack-form">
+                <div class="form-group">
+                  <label for="setGsheetUrl">Pautan / ID Google Sheet (Baca Terus)</label>
+                  <input type="text" id="setGsheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." />
+                </div>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="setGsheetAutoSync" />
+                  <span>Auto-segerak rekod terkini dari Google Sheet semasa buka sistem</span>
+                </label>
+                <div class="form-group">
+                  <label for="setAppsScriptUrl">URL Web App Google Apps Script (Pilihan: Auto-Simpan ke Sheet)</label>
+                  <input type="text" id="setAppsScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+                </div>
+                <div class="btn-group" style="flex-wrap:wrap;">
+                  <button type="submit" class="btn btn-primary btn-sm">Simpan Pautan</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btnFastSync">Segerak Pantas (Terkini)</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btnFullSync">Segerak Penuh (Semua)</button>
+                </div>
+                <div class="gsheet-sync-meta" id="gsheetSyncMeta">Belum disegerak dalam sesi ini.</div>
+              </form>
+
+              <details class="apps-script-guide">
+                <summary>Cara aktifkan Auto-Simpan terus ke Google Sheet (Google Apps Script)</summary>
+                <ol>
+                  <li>Buka Google Sheet anda &rarr; klik <strong>Extensions</strong> &rarr; <strong>Apps Script</strong>.</li>
+                  <li>Klik butang <strong>Salin Kod Apps Script</strong> di bawah dan tampal dalam editor Apps Script, kemudian klik <em>Save</em>.</li>
+                  <li>Klik <strong>Deploy</strong> &rarr; <strong>New deployment</strong> &rarr; pilih <strong>Web app</strong> (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>).</li>
+                  <li>Salin <strong>Web app URL</strong> dan tampal ke ruang <em>URL Web App Google Apps Script</em> di atas, lalu klik <strong>Simpan Pautan</strong>.</li>
+                </ol>
+                <button type="button" class="btn btn-sm btn-outline" id="copyAppsScriptBtn">Salin Kod Apps Script</button>
+              </details>
+            </div>
+
             <div class="card">
               <div class="card-header">
                 <h2>Tetapan Tahun &amp; Senarai Pilihan (Dropdown)</h2>
@@ -547,7 +713,7 @@
                   <textarea id="setDivision" rows="4"></textarea>
                 </div>
                 <div class="form-group">
-                  <label for="setTemujanjiOleh">Temujanji Diberikan Oleh (satu setiap baris)</label>
+                  <label for="setTemujanjiOleh">Dirujuk / Temujanji Diberikan Oleh (satu setiap baris)</label>
                   <textarea id="setTemujanjiOleh" rows="3"></textarea>
                 </div>
                 <div class="form-group">
@@ -638,6 +804,7 @@
     <option value="Dementia / Geriatric Rehab"></option>
   </datalist>
 
+  <script src="seed-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

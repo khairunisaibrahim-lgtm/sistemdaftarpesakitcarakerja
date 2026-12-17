@@ -35,6 +35,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -122,6 +126,240 @@ code {
   color: #9a3412;
   padding: 6px 12px;
   border-radius: 999px;
+  font-size: 12.5px;
+}
+
+.gsheet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #f8fafc;
+  border: 1px solid var(--border-strong);
+  color: #334155;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gsheet-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+  display: inline-block;
+}
+
+.gsheet-pill.is-synced {
+  background: var(--green-50);
+  border-color: #86efac;
+  color: var(--green-700);
+}
+.gsheet-pill.is-synced .gsheet-dot { background: #16a34a; }
+
+.gsheet-pill.is-syncing {
+  background: var(--amber-50);
+  border-color: #fde68a;
+  color: var(--amber-700);
+}
+.gsheet-pill.is-syncing .gsheet-dot { background: #f59e0b; }
+
+.gsheet-pill.is-error {
+  background: var(--red-50);
+  border-color: #fecaca;
+  color: var(--red-600);
+}
+.gsheet-pill.is-error .gsheet-dot { background: #dc2626; }
+
+.gsheet-sync-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+}
+
+.apps-script-guide {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  font-size: 12.5px;
+}
+
+.apps-script-guide summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--orange-600);
+}
+
+.apps-script-guide ol {
+  margin: 8px 0 10px;
+  padding-left: 18px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* Auth Gate & Role-Based Masking */
+.auth-overlay {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: linear-gradient(135deg, #fff7ed 0%, #f1f5f9 100%);
+}
+
+.auth-overlay[hidden],
+.app-shell[hidden] {
+  display: none !important;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-md);
+}
+
+.auth-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.auth-header h1 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.auth-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+}
+
+.auth-tab {
+  border: none;
+  background: transparent;
+  padding: 8px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.auth-tab.active {
+  background: #fff;
+  color: var(--text-main);
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-notice {
+  background: var(--orange-50);
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  margin-bottom: 14px;
+}
+
+.auth-error {
+  background: var(--red-50);
+  border: 1px solid #fecaca;
+  color: var(--red-600);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid var(--border-strong);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.role-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.role-badge--admin {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.role-badge--staff {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.link-btn--danger {
+  color: var(--red-600);
+}
+
+.masking-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  margin-bottom: 14px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.masking-banner[hidden] {
+  display: none;
+}
+
+.masked-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.3px;
+  color: #64748b;
+}
+
+.user-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.user-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
   font-size: 12.5px;
 }
 
@@ -1079,6 +1317,10 @@ textarea:focus {
   align-items: start;
 }
 
+.settings-grid.is-single-col {
+  grid-template-columns: 1fr;
+}
+
 .stack-col {
   display: flex;
   flex-direction: column;
@@ -1089,6 +1331,101 @@ textarea:focus {
   overflow-x: auto;
   max-height: 70vh;
 }
+
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
+/* Kod Warna Terapis:
+   ISMALIANA = Hijau | HAFIDZOH = Biru | SABARINA = Kuning | AMIRAH = Purple | HIDAYAH = Merah */
+.terapis-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.terapis-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.terapis-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* ISMALIANA - Hijau */
+.terapis--hijau {
+  background: #dcfce7;
+  border-color: #22c55e;
+  color: #166534;
+}
+.terapis--hijau .terapis-dot { background: #16a34a; }
+.appt-card.card-terapis--hijau { border-left: 4px solid #16a34a; }
+.name-pill.pill-terapis--hijau { background: #f0fdf4; border-color: #4ade80; color: #14532d; }
+
+/* HAFIDZOH - Biru */
+.terapis--biru {
+  background: #dbeafe;
+  border-color: #3b82f6;
+  color: #1e40af;
+}
+.terapis--biru .terapis-dot { background: #2563eb; }
+.appt-card.card-terapis--biru { border-left: 4px solid #2563eb; }
+.name-pill.pill-terapis--biru { background: #eff6ff; border-color: #60a5fa; color: #1e3a8a; }
+
+/* SABARINA - Kuning */
+.terapis--kuning {
+  background: #fef08a;
+  border-color: #eab308;
+  color: #713f12;
+}
+.terapis--kuning .terapis-dot { background: #ca8a04; }
+.appt-card.card-terapis--kuning { border-left: 4px solid #eab308; }
+.name-pill.pill-terapis--kuning { background: #fefce8; border-color: #facc15; color: #713f12; }
+
+/* AMIRAH - Purple */
+.terapis--purple {
+  background: #f3e8ff;
+  border-color: #a855f7;
+  color: #6b21a8;
+}
+.terapis--purple .terapis-dot { background: #9333ea; }
+.appt-card.card-terapis--purple { border-left: 4px solid #9333ea; }
+.name-pill.pill-terapis--purple { background: #faf5ff; border-color: #c084fc; color: #581c87; }
+
+/* HIDAYAH - Merah */
+.terapis--merah {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+.terapis--merah .terapis-dot { background: #dc2626; }
+.appt-card.card-terapis--merah { border-left: 4px solid #dc2626; }
+.name-pill.pill-terapis--merah { background: #fef2f2; border-color: #f87171; color: #7f1d1d; }
 
 .simple-table {
   width: 100%;
